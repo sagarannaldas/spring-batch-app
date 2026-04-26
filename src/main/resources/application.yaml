@@ -1,3 +1,22 @@
 spring:
   application:
     name: spring-batch-app
+  datasource:
+    url: jdbc:mysql://localhost:3306/spring_batch_demo?createDatabaseIfNotExist=true
+    username: root
+    password: Sagar@123
+    driver: com.mysql.cj.jdbc.Driver
+jpa:
+  show-sql: true
+  hibernate.ddl-auto: update
+  properties.hibernate.dialect: org.hibernate.dialect.MySQL5Dialect
+server:
+  port: 9091
+  batch:
+    initialize-schema: ALWAYS
+    #disabled job run at startup
+    job:
+      enabled: false
+
+
+
