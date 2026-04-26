@@ -2,10 +2,10 @@ package com.sagarannaldas.spring.batch.app.config;
 
 import com.sagarannaldas.spring.batch.app.entity.Customer;
 import com.sagarannaldas.spring.batch.app.repository.CustomerRepository;
-import lombok.AllArgsConstructor;
 import org.springframework.batch.core.configuration.annotation.EnableBatchProcessing;
 import org.springframework.batch.core.job.Job;
 import org.springframework.batch.core.job.builder.JobBuilder;
+import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.Step;
 import org.springframework.batch.core.step.builder.StepBuilder;
 import org.springframework.batch.infrastructure.item.data.RepositoryItemWriter;
@@ -16,19 +16,18 @@ import org.springframework.batch.infrastructure.item.file.builder.FlatFileItemRe
 import org.springframework.batch.infrastructure.item.file.mapping.BeanWrapperFieldSetMapper;
 import org.springframework.batch.infrastructure.item.file.mapping.DefaultLineMapper;
 import org.springframework.batch.infrastructure.item.file.transform.DelimitedLineTokenizer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.transaction.PlatformTransactionManager;
 
 @Configuration
 @EnableBatchProcessing
-@AllArgsConstructor
 public class SpringBatchConfig {
-    private JobBuilder jobBuilder;
 
-    private StepBuilder stepBuilder;
-
-    private final CustomerRepository customerRepository;
+    @Autowired
+    private CustomerRepository customerRepository;
 
     @Bean
     public FlatFileItemReader<Customer> reader() {
@@ -41,7 +40,7 @@ public class SpringBatchConfig {
     }
 
     @Bean
-    private LineMapper<Customer> lineMapper() {
+    public LineMapper<Customer> lineMapper() {
         DefaultLineMapper<Customer> lineMapper = new DefaultLineMapper<>();
         DelimitedLineTokenizer tokenizer = new DelimitedLineTokenizer();
         tokenizer.setDelimiter(",");
@@ -63,23 +62,29 @@ public class SpringBatchConfig {
 
     @Bean
     public RepositoryItemWriter<Customer> writer() {
-        RepositoryItemWriterBuilder<Customer> writer = new RepositoryItemWriterBuilder();
-        writer.repository(customerRepository);
-        writer.methodName("writer");
-        return writer.build();
-    }
-
-    @Bean
-    public Step step() {
-        return stepBuilder.<Customer, Customer>chunk(10)
-                .reader(reader())
-                .processor(processor())
-                .writer(writer())
+        return new RepositoryItemWriterBuilder<Customer>()
+                .repository(customerRepository)
+                .methodName("save")
                 .build();
     }
 
     @Bean
-    public Job job() {
-        return jobBuilder.flow(step()).end().build();
+    public Step step(JobRepository jobRepository,
+                     PlatformTransactionManager transactionManager) {
+        return new StepBuilder("customer-step", jobRepository)
+                .<Customer, Customer>chunk(10)
+                .reader(reader())
+                .processor(processor())
+                .writer(writer())
+                .transactionManager(transactionManager)
+                .build();
+    }
+
+    @Bean
+    public Job job(JobRepository jobRepository, Step step) {
+        return new JobBuilder("import-customers", jobRepository)
+                .flow(step)
+                .end()
+                .build();
     }
 }
