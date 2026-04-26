@@ -7,6 +7,11 @@ import org.springframework.batch.infrastructure.item.ItemProcessor;
 public class CustomerProcessor implements ItemProcessor<Customer, Customer> {
     @Override
     public @Nullable Customer process(Customer item) throws Exception {
-        return item;
+        if (item.getCountry().equals("United States")) {
+            return item;
+        } else {
+            return null;
+        }
+//        return item;
     }
 }

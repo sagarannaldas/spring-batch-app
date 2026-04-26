@@ -20,6 +20,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.task.AsyncTaskExecutor;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.transaction.PlatformTransactionManager;
 
 @Configuration
@@ -76,6 +78,7 @@ public class SpringBatchConfig {
                 .reader(reader())
                 .processor(processor())
                 .writer(writer())
+                .taskExecutor(taskExecutor())
                 .transactionManager(transactionManager)
                 .build();
     }
@@ -83,8 +86,14 @@ public class SpringBatchConfig {
     @Bean
     public Job job(JobRepository jobRepository, Step step) {
         return new JobBuilder("import-customers", jobRepository)
-                .flow(step)
-                .end()
+                .start(step)
                 .build();
+    }
+
+    @Bean
+    public AsyncTaskExecutor taskExecutor() {
+        SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor();
+        executor.setConcurrencyLimit(10);
+        return executor;
     }
 }
